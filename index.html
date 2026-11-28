@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="GalleryGaze: search and download free, high-resolution photos from Pexels.">
+<meta name="theme-color" content="#0f1013">
+<meta name="color-scheme" content="dark">
+<title>GalleryGaze – Free photos to browse and download</title>
+
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="mask-icon" href="safari-pinned-tab.svg" color="#c9a96e">
+<meta name="msapplication-TileColor" content="#0f1013">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg: #0f1013;
+    --surface: #17181d;
+    --surface-2: #1f2127;
+    --line: #272932;
+    --text: #eceae4;
+    --muted: #9a9ca5;
+    --accent: #c9a96e;
+    --accent-ink: #17130a;
+    --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --bar: 60px;
+    --pad: clamp(16px, 4vw, 40px);
+    --gap: clamp(8px, 1.2vw, 16px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+body.locked { overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- Top bar ---------- */
+.bar {
+    position: sticky; top: 0; z-index: 50;
+    height: var(--bar);
+    padding: 0 var(--pad);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(15, 16, 19, .85);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+}
+.logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--serif); font-size: 28px; letter-spacing: .2px;
+    text-decoration: none;
+}
+.logo svg { width: 22px; height: 22px; color: var(--accent); }
+.menu-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    height: 40px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--line); font-size: 14px; font-weight: 500;
+    transition: background .2s, border-color .2s;
+}
+.menu-btn:hover { background: var(--surface); border-color: #3a3d48; }
+.menu-btn svg { width: 18px; height: 18px; }
+
+/* ---------- Hero ---------- */
+.hero {
+    max-width: 1100px; width: 100%;
+    margin: 0 auto;
+    padding: clamp(40px, 9vw, 96px) var(--pad) clamp(28px, 5vw, 48px);
+    text-align: center;
+}
+.hero h1 {
+    font-family: var(--serif); font-weight: 400;
+    font-size: clamp(40px, 8vw, 88px); line-height: 1.02; letter-spacing: -.01em;
+    text-wrap: balance;
+}
+.hero p {
+    margin: 18px auto 0; max-width: 46ch;
+    color: var(--muted); font-size: clamp(15px, 2vw, 17px);
+}
+.search {
+    margin: 32px auto 0; max-width: 620px;
+    display: flex; gap: 8px; padding: 6px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    transition: border-color .2s, box-shadow .2s;
+}
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(201, 169, 110, .12); }
+.search input {
+    flex: 1; min-width: 0; padding: 0 12px; height: 46px;
+    background: transparent; border: 0; outline: 0; font-size: 16px;
+}
+.search input::placeholder { color: #6f717a; }
+.btn {
+    height: 46px; padding: 0 22px; border-radius: 10px;
+    background: var(--accent); color: var(--accent-ink);
+    font-weight: 600; font-size: 15px;
+    transition: filter .2s, transform .1s;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: scale(.98); }
+.btn[disabled] { opacity: .6; cursor: progress; }
+
+/* ---------- Category chips ---------- */
+.chips {
+    position: sticky; top: var(--bar); z-index: 40;
+    background: rgba(15, 16, 19, .9);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+}
+.chips-inner {
+    max-width: 1600px; margin: 0 auto;
+    display: flex; gap: 8px; padding: 12px var(--pad);
+    overflow-x: auto; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.chips-inner::-webkit-scrollbar { display: none; }
+.chip {
+    flex: none; height: 36px; padding: 0 16px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted);
+    font-size: 14px; font-weight: 500; white-space: nowrap;
+    transition: color .2s, border-color .2s, background .2s;
+}
+.chip:hover { color: var(--text); border-color: #3a3d48; }
+.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ---------- Gallery ---------- */
+main { flex: 1; width: 100%; max-width: 1600px; margin: 0 auto; padding: 0 var(--pad); }
+.status {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 28px 0 16px;
+}
+.status h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 4vw, 36px); }
+.status span { color: var(--muted); font-size: 14px; white-space: nowrap; }
+
+.gallery, .skeleton { display: flex; gap: var(--gap); align-items: flex-start; }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); }
+
+.card {
+    position: relative; display: block; width: 100%;
+    border-radius: 8px; overflow: hidden;
+    background: var(--surface);
+}
+.card img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transition: opacity .5s ease, transform .6s ease;
+}
+.card img.ready { opacity: 1; }
+.card .cap {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 36px 12px 10px;
+    background: linear-gradient(to top, rgba(0, 0, 0, .72), transparent);
+    font-size: 13px; text-align: left;
+    opacity: 0; transition: opacity .25s;
+}
+@media (hover: hover) {
+    .card:hover img.ready { transform: scale(1.035); }
+    .card:hover .cap, .card:focus-visible .cap { opacity: 1; }
+}
+
+.skel {
+    border-radius: 8px;
+    background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
+    background-size: 300% 100%;
+    animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+.notice {
+    text-align: center; color: var(--muted);
+    padding: 56px 0; display: none;
+}
+.notice.show { display: block; }
+.notice strong { display: block; color: var(--text); font-family: var(--serif); font-weight: 400; font-size: 28px; margin-bottom: 6px; }
+.notice .btn { margin-top: 20px; }
+.tail { text-align: center; color: var(--muted); font-size: 14px; padding: 36px 0 48px; min-height: 100px; }
+#sentinel { height: 1px; }
+
+/* ---------- Footer ---------- */
+footer {
+    border-top: 1px solid var(--line);
+    padding: 24px var(--pad) calc(24px + env(safe-area-inset-bottom, 0px));
+    color: var(--muted); font-size: 14px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+}
+footer a { text-underline-offset: 3px; }
+footer a:hover { color: var(--text); }
+
+/* ---------- Side menu ---------- */
+.scrim {
+    position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .6);
+    opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s;
+}
+.scrim.open { opacity: 1; visibility: visible; }
+.drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 100;
+    width: min(340px, 88vw);
+    background: var(--surface); border-left: 1px solid var(--line);
+    padding: 20px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column;
+    transform: translateX(100%); visibility: hidden;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), visibility .35s;
+}
+.drawer.open { transform: none; visibility: visible; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+.drawer-head strong { font-family: var(--serif); font-weight: 400; font-size: 26px; }
+.icon-btn {
+    width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+    border: 1px solid var(--line); transition: background .2s;
+}
+.icon-btn:hover { background: var(--surface-2); }
+.icon-btn svg { width: 18px; height: 18px; }
+.drawer nav a {
+    display: block; padding: 14px 0; text-decoration: none; font-size: 18px;
+    border-bottom: 1px solid var(--line); transition: color .2s, padding .2s;
+}
+.drawer nav a:hover { color: var(--accent); padding-left: 6px; }
+.drawer small { margin-top: auto; color: var(--muted); font-size: 13px; }
+.drawer small a { color: var(--text); }
+
+/* ---------- Lightbox ---------- */
+.lb {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(8, 8, 10, .96);
+    display: none; flex-direction: column;
+}
+.lb.open { display: flex; }
+.lb-top { display: flex; justify-content: flex-end; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0; }
+.lb-stage {
+    flex: 1; min-height: 0; position: relative;
+    display: flex; align-items: center; justify-content: center; padding: 12px 56px;
+}
+.lb-stage img {
+    max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px;
+    opacity: 0; transition: opacity .3s;
+}
+.lb-stage img.ready { opacity: 1; }
+.lb-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(255, 255, 255, .08); transition: background .2s, opacity .2s;
+}
+.lb-nav:hover { background: rgba(255, 255, 255, .16); }
+.lb-nav[disabled] { opacity: .25; cursor: default; }
+.lb-nav svg { width: 20px; height: 20px; }
+.lb-prev { left: 8px; } .lb-next { right: 8px; }
+.lb-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 12px var(--pad) calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.lb-meta { min-width: 0; }
+.lb-meta a { font-weight: 600; text-decoration: none; }
+.lb-meta a:hover { color: var(--accent); }
+.lb-meta p { color: var(--muted); font-size: 13px; }
+.lb-actions { display: flex; gap: 8px; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn.ghost:hover { background: var(--surface); }
+
+@media (max-width: 640px) {
+    :root { --bar: 56px; }
+    .menu-btn span { display: none; }
+    .menu-btn { width: 40px; padding: 0; justify-content: center; }
+    .btn { padding: 0 18px; }
+    .lb-stage { padding: 8px 8px; }
+    .lb-nav { width: 38px; height: 38px; background: rgba(0, 0, 0, .55); }
+    .lb-prev { left: 12px; } .lb-next { right: 12px; }
+    .lb-actions, .lb-actions .btn { width: 100%; }
+    .lb-actions .btn { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+    <a class="logo" href="./" aria-label="GalleryGaze home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 2.8l3.6 6.2M20.2 8.4h-7.2M20.4 15.4l-3.6-6.2M12 21.2l-3.6-6.2M3.6 15.6h7.2M3.8 8.6l3.6 6.2"/></svg>
+        GalleryGaze
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span>Menu</span>
+    </button>
+</header>
+
+<section class="hero">
+    <h1>Photographs worth stopping for.</h1>
+    <p>Search thousands of free photos from Pexels and download them in full resolution.</p>
+    <form class="search" id="searchForm" role="search">
+        <input type="search" id="q" placeholder="Search photos, e.g. mountains at dawn" autocomplete="off" enterkeyhint="search" aria-label="Search photos">
+        <button class="btn" type="submit">Search</button>
+    </form>
+</section>
+
+<nav class="chips" aria-label="Categories">
+    <div class="chips-inner" id="chips"></div>
+</nav>
+
+<main>
+    <div class="status">
+        <h2 id="title">Curated today</h2>
+        <span id="count" aria-live="polite"></span>
+    </div>
+
+    <div class="skeleton" id="skeleton" aria-hidden="true"></div>
+    <div class="gallery" id="gallery"></div>
+
+    <div class="notice" id="notice">
+        <strong id="noticeTitle"></strong>
+        <span id="noticeText"></span><br>
+        <button class="btn" id="retryBtn" hidden>Try again</button>
+    </div>
+
+    <div id="sentinel"></div>
+    <div class="tail" id="tail" aria-live="polite"></div>
+</main>
+
+<footer>
+    <span>&copy; <span id="year">2026</span> GalleryGaze</span>
+    <span>Photos provided by <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a></span>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+    <div class="drawer-head">
+        <strong>GalleryGaze</strong>
+        <button class="icon-btn" id="closeMenu" aria-label="Close menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </div>
+    <nav>
+        <a href="https://skshahid0786.github.io/GalleryGaze/">Home</a>
+        <a href="Privacy.html">Privacy policy</a>
+        <a href="#" id="supportLink">Contact support</a>
+    </nav>
+    <small>Photo credit: <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a> and the photographers named on each photo.</small>
+</aside>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <div class="lb-top">
+        <button class="icon-btn" id="lbClose" aria-label="Close viewer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </div>
+    <div class="lb-stage" id="lbStage">
+        <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <img id="lbImg" alt="">
+        <button class="lb-nav lb-next" id="lbNext" aria-label="Next photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+    </div>
+    <div class="lb-bar">
+        <div class="lb-meta">
+            <a id="lbAuthor" href="#" target="_blank" rel="noopener"></a>
+            <p>on Pexels</p>
+        </div>
+        <div class="lb-actions">
+            <a class="btn ghost" id="lbPage" href="#" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;text-decoration:none">View on Pexels</a>
+            <button class="btn" id="lbDownload">Download</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ---------- Config ---------- */
+const API_KEY = 'IL1gSQtksDE69FFAzvjuitfoebAhjjKVpGI4E41HuvyLdkhMrwrzgoSe';
+const API = 'https://api.pexels.com/v1';
+const PER_PAGE = 30;
+const SUPPORT_EMAIL = 'your-email@example.com'; // <- put your real support email here
+const CATEGORIES = ['Nature', 'Architecture', 'Technology', 'Food', 'People', 'Travel', 'Fashion', 'Animals'];
+
+/* ---------- State ---------- */
+let query = '';
+let page = 0;
+let photos = [];
+let loading = false;
+let done = false;
+let token = 0;
+let cols = [];
+let heights = [];
+let lbIndex = -1;
+let lastFocus = null;
+
+const $ = id => document.getElementById(id);
+const gallery = $('gallery'), skeleton = $('skeleton'), notice = $('notice'), tail = $('tail');
+
+/* ---------- Helpers ---------- */
+function colCount() {
+    const w = window.innerWidth;
+    return w < 640 ? 2 : w < 960 ? 3 : w < 1400 ? 4 : 5;
+}
+function makeCols(parent, n) {
+    parent.innerHTML = '';
+    const out = [];
+    for (let i = 0; i < n; i++) {
+        const c = document.createElement('div');
+        c.className = 'col';
+        parent.appendChild(c);
+        out.push(c);
+    }
+    return out;
+}
+function setNotice(title, text, retry) {
+    $('noticeTitle').textContent = title;
+    $('noticeText').textContent = text;
+    $('retryBtn').hidden = !retry;
+    notice.classList.add('show');
+}
+function clearNotice() { notice.classList.remove('show'); }
+
+/* ---------- Masonry ---------- */
+function buildColumns() {
+    cols = makeCols(gallery, colCount());
+    heights = cols.map(() => 0);
+}
+function place(from) {
+    for (let i = from; i < photos.length; i++) {
+        const p = photos[i];
+        let k = 0;
+        for (let j = 1; j < heights.length; j++) if (heights[j] < heights[k]) k = j;
+        cols[k].appendChild(makeCard(p, i));
+        heights[k] += p.height / p.width;
+    }
+}
+function makeCard(p, i) {
+    const b = document.createElement('button');
+    b.className = 'card';
+    b.type = 'button';
+    b.style.aspectRatio = p.width + ' / ' + p.height;
+    b.style.backgroundColor = p.avg_color || '';
+    b.setAttribute('aria-label', 'Open photo by ' + p.photographer);
+    const img = new Image();
+    img.alt = p.alt || 'Photo by ' + p.photographer;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.onload = () => img.classList.add('ready');
+    img.src = p.src.medium;
+    if (img.complete && img.naturalWidth) img.classList.add('ready');
+    const cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.textContent = p.photographer;
+    b.append(img, cap);
+    b.addEventListener('click', () => openLightbox(i, b));
+    return b;
+}
+function showSkeleton(on) {
+    if (!on) { skeleton.style.display = 'none'; return; }
+    const sc = makeCols(skeleton, colCount());
+    const ratios = [1.3, 0.8, 1.1, 1.5, 0.9, 1.2];
+    sc.forEach((c, i) => {
+        for (let j = 0; j < 3; j++) {
+            const s = document.createElement('div');
+            s.className = 'skel';
+            s.style.aspectRatio = '1 / ' + ratios[(i * 2 + j) % ratios.length];
+            c.appendChild(s);
+        }
+    });
+    skeleton.style.display = 'flex';
+}
+
+/* ---------- Data ---------- */
+async function load(reset) {
+    if (reset) {
+        token++; photos = []; page = 0; done = false; loading = false;
+        buildColumns(); clearNotice(); tail.textContent = '';
+        $('count').textContent = '';
+        showSkeleton(true);
+    }
+    if (loading || done) return;
+    loading = true;
+    const t = token;
+    page++;
+    if (photos.length) tail.textContent = 'Loading more…';
+
+    const url = query
+        ? `${API}/search?query=${encodeURIComponent(query)}&per_page=${PER_PAGE}&page=${page}`
+        : `${API}/curated?per_page=${PER_PAGE}&page=${page}`;
+
+    try {
+        const res = await fetch(url, { headers: { Authorization: API_KEY } });
+        if (res.status === 429) throw new Error('rate');
+        if (!res.ok) throw new Error('http');
+        const data = await res.json();
+        if (t !== token) return;
+
+        const start = photos.length;
+        photos = photos.concat(data.photos || []);
+        done = !data.next_page || !(data.photos || []).length;
+        showSkeleton(false);
+        place(start);
+
+        if (query && page === 1) {
+            $('count').textContent = (data.total_results || 0).toLocaleString() + ' photos';
+        }
+        if (!photos.length) {
+            setNotice('No photos found', 'Nothing matched “' + query + '”. Try a broader or different word.', false);
+            tail.textContent = '';
+        } else {
+            tail.textContent = done ? 'You’ve reached the end.' : '';
+        }
+    } catch (err) {
+        if (t !== token) return;
+        page--;
+        showSkeleton(false);
+        tail.textContent = '';
+        if (err.message === 'rate') {
+            setNotice('Too many requests', 'The Pexels request limit was reached. Wait a few minutes, then try again.', true);
+        } else {
+            setNotice('Couldn’t load photos', 'Check your connection, then try again.', true);
+        }
+    } finally {
+        if (t === token) loading = false;
+    }
+}
+
+function setQuery(q) {
+    query = q.trim();
+    $('q').value = query;
+    $('title').textContent = query ? 'Results for “' + query + '”' : 'Curated today';
+    document.querySelectorAll('.chip').forEach(c => {
+        const v = c.dataset.q.toLowerCase();
+        c.setAttribute('aria-pressed', String(v === query.toLowerCase()));
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    load(true);
+}
+
+/* ---------- Chips & search ---------- */
+(function initChips() {
+    const wrap = $('chips');
+    [['Curated', '']].concat(CATEGORIES.map(c => [c, c])).forEach(([label, q]) => {
+        const b = document.createElement('button');
+        b.className = 'chip';
+        b.type = 'button';
+        b.textContent = label;
+        b.dataset.q = q;
+        b.setAttribute('aria-pressed', String(q === ''));
+        b.addEventListener('click', () => setQuery(q));
+        wrap.appendChild(b);
+    });
+})();
+
+$('searchForm').addEventListener('submit', e => {
+    e.preventDefault();
+    setQuery($('q').value);
+    $('q').blur();
+});
+$('retryBtn').addEventListener('click', () => { clearNotice(); load(false); });
+
+new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting && photos.length) load(false);
+}, { rootMargin: '900px 0px' }).observe($('sentinel'));
+
+let rz;
+window.addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => {
+        if (photos.length && colCount() !== cols.length) { buildColumns(); place(0); }
+    }, 150);
+});
+
+/* ---------- Menu ---------- */
+const drawer = $('drawer'), scrim = $('scrim'), menuBtn = $('menuBtn');
+function toggleMenu(open) {
+    drawer.classList.toggle('open', open);
+    scrim.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('locked', open);
+    if (open) $('closeMenu').focus(); else menuBtn.focus();
+}
+menuBtn.addEventListener('click', () => toggleMenu(true));
+$('closeMenu').addEventListener('click', () => toggleMenu(false));
+scrim.addEventListener('click', () => toggleMenu(false));
+$('supportLink').addEventListener('click', e => {
+    e.preventDefault();
+    window.location.href = 'mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent('GalleryGaze support');
+});
+
+/* ---------- Lightbox ---------- */
+const lb = $('lb'), lbImg = $('lbImg');
+function openLightbox(i, trigger) {
+    lastFocus = trigger || document.activeElement;
+    lb.classList.add('open');
+    document.body.classList.add('locked');
+    showPhoto(i);
+    $('lbClose').focus();
+}
+function closeLightbox() {
+    lb.classList.remove('open');
+    document.body.classList.remove('locked');
+    lbImg.removeAttribute('src');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+function showPhoto(i) {
+    if (i < 0 || i >= photos.length) return;
+    lbIndex = i;
+    const p = photos[i];
+    const src = window.innerWidth < 700 ? p.src.large : p.src.large2x;
+    lbImg.classList.remove('ready');
+    lbImg.onload = () => lbImg.classList.add('ready');
+    lbImg.alt = p.alt || 'Photo by ' + p.photographer;
+    lbImg.src = src;
+    if (lbImg.complete && lbImg.naturalWidth) lbImg.classList.add('ready');
+    $('lbAuthor').textContent = p.photographer;
+    $('lbAuthor').href = p.photographer_url;
+    $('lbPage').href = p.url;
+    $('lbPrev').disabled = i === 0;
+    $('lbNext').disabled = i >= photos.length - 1 && done;
+    if (i >= photos.length - 4) load(false);
+    const n = photos[i + 1];
+    if (n) new Image().src = window.innerWidth < 700 ? n.src.large : n.src.large2x;
+}
+function step(d) {
+    const ni = lbIndex + d;
+    if (ni >= 0 && ni < photos.length) showPhoto(ni);
+}
+$('lbClose').addEventListener('click', closeLightbox);
+$('lbPrev').addEventListener('click', () => step(-1));
+$('lbNext').addEventListener('click', () => step(1));
+$('lbStage').addEventListener('click', e => { if (e.target === $('lbStage')) closeLightbox(); });
+
+let tx = null;
+lb.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+lb.addEventListener('touchend', e => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    tx = null;
+    if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+$('lbDownload').addEventListener('click', async () => {
+    const p = photos[lbIndex];
+    const btn = $('lbDownload');
+    btn.disabled = true;
+    btn.textContent = 'Downloading…';
+    try {
+        const res = await fetch(p.src.original);
+        if (!res.ok) throw new Error('http');
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'gallerygaze-' + p.id + '.jpg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) {
+        window.open(p.src.original, '_blank', 'noopener');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Download';
+    }
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        if (lb.classList.contains('open')) closeLightbox();
+        else if (drawer.classList.contains('open')) toggleMenu(false);
+    }
+    if (lb.classList.contains('open')) {
+        if (e.key === 'ArrowLeft') step(-1);
+        if (e.key === 'ArrowRight') step(1);
+        if (e.key === 'Tab') {
+            const f = [...lb.querySelectorAll('button:not([disabled]), a[href]')];
+            const first = f[0], last = f[f.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+    }
+});
+
+/* ---------- Start ---------- */
+$('year').textContent = new Date().getFullYear();
+load(true);
+</script>
+</body>
+</html>
